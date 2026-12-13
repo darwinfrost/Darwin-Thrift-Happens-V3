@@ -1,7 +1,9 @@
 import type { ClothingProduct } from "../data/data";
+import type { CardMode } from "../types/authTypes";
 import AdjustQuantityCounter from "./AdjustQuantityCounter";
 
 interface ItemCardProps extends ClothingProduct {
+  mode: CardMode;
   remainQuantity: number;
   handleAdjustQuantityCounter: (
     id: number,
@@ -21,6 +23,7 @@ interface ItemCardProps extends ClothingProduct {
 }
 
 export default function ItemCard({
+  mode,
   id,
   name,
   fit,
@@ -53,8 +56,8 @@ export default function ItemCard({
         <b>Quantity:</b> {remainQuantity}
       </p>
       <br />
-      <div>
-        <AdjustQuantityCounter
+      {mode === "customer" && handleAdjustQuantityCounter && handleAddToCheckout && 
+      (<div><AdjustQuantityCounter
           userQuantity={itemQuantity}
           quantity={remainQuantity}
           id={id}
@@ -75,11 +78,15 @@ export default function ItemCard({
           disabled={remainQuantity <= 0 || itemQuantity <= 0}
         >
           {remainQuantity > 0 ? `Add to Checkout` : `Out of Stock`}
-        </button>
+        </button></div>)}
+
+        {mode === "admin" && (<div>
+
         <br />
         <button onClick={() => handleEditClothesItem(id)}>Edit</button>
         <button onClick={() => handleDeleteClothesItem(id)}>Delete</button>
-      </div>
+      </div>)}
+
     </div>
   );
 }

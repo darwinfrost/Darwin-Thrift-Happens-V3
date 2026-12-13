@@ -5,17 +5,20 @@ import mongoose from "mongoose";
 import cors from "cors";
 import "dotenv/config";
 import ClothesItem from "./models/clothesItem";
-import { request } from "node:http";
+import User from "./models/user";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { authenticateUser, requireAdmin } from "./middleware/authMiddleware";
 
 const server: Express = express();
 const port: number = 3000;
-const { MONGO_URI } = process.env;
+const { MONGO_URI, JWT_SECRET } = process.env;
 
 server.use(express.urlencoded({ extended: true }));
 server.use(express.json());
 server.use(cors());
 
-if (!MONGO_URI) {
+if (!MONGO_URI || !JWT_SECRET) {
   throw new Error("MONGO_URI is not found in .env file");
 }
 
@@ -41,7 +44,7 @@ server.get("/data", async (request, response) => {
   }
 });
 
-server.post("/data", async (request, response) => {
+server.post("/data",authenticateUser,requireAdmin, async (request, response) => {
   const {
     id,
     name,
@@ -79,7 +82,7 @@ server.post("/data", async (request, response) => {
   }
 });
 
-server.delete("/data/:id", async (request, response) => {
+server.delete("/data/:id",authenticateUser,requireAdmin, async (request, response) => {
   const id = Number(request.params.id);
   try {
     const deletedItem = await ClothesItem.findOneAndDelete({ id });
@@ -97,7 +100,7 @@ server.delete("/data/:id", async (request, response) => {
   }
 });
 
-server.patch("/data/:id", async (request, response) => {
+server.patch("/data/:id",authenticateUser,requireAdmin, async (request, response) => {
   const id = Number(request.params.id);
   const { clothesArticle } = request.body;
   try {
@@ -118,3 +121,39 @@ server.patch("/data/:id", async (request, response) => {
     response.status(500).send(error);
   }
 });
+
+//post route to create new users
+server.post("/register", async (request, response)=>{
+    const {username, password}= request.body;
+    try{
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const newUser = new User({username, password: hashedPassword, role: "customer"});
+        await newUser.save();
+        response.status(200).send({message: `User ${username} is created`});
+    }catch(error){
+        if(error instanceof mongoose.mongo.MongoServerError && error.code === 11000){
+            return response.status(409).send({message:"Username already exists"});
+        }
+    }
+})
+
+//Login route (post)
+server.post("/login", async (request, response)=>{
+    const {username, password} = request.body
+    try{
+        const loginUser = await User.findOne({username})
+        if(!loginUser){
+            return response.status(400).send({message: "Incorrect username or password"})
+        }
+        const matchPassword = await bcrypt.compare(password, loginUser.password)
+        if(!matchPassword){
+            return response.status(400).send({message: "Incorrect username or password"})
+        }
+
+        const jwtToken = jwt.sign({id: loginUser._id, username, role: loginUser.role}, JWT_SECRET, {expiresIn: "1h",})
+        return response.status(200).send({messgae: "User is authenticated", token: jwtToken})
+    }catch(error){
+        console.log(error)
+        response.status(500).send(error);
+    }
+})
