@@ -1,5 +1,5 @@
 import {useNavigate} from "react-router-dom";
-import type {FormComponentProps} from "../types/authTypes"
+import type {AuthFormComponentProps} from "../types/authTypes"
 export default function AuthFormComponent({
     formData,
     handleOnChange,
@@ -8,7 +8,7 @@ export default function AuthFormComponent({
     nextPage,
     postResponse,
     loading,
-}: FormComponentProps) {
+}: AuthFormComponentProps) {
     const navigate = useNavigate()
     return<div>
         <h2>{currentPage}</h2>

@@ -1,3 +1,13 @@
+import useProducts from "../hooks/useProducts"
+import ItemsContainer from "./ItemsContainer"
+import NavBar from "./NavBar"
+
+
 export default function BrowsePage(){
-    return <h1>UnderConstruction</h1>
+    const {products} = useProducts();
+    return <div>
+        <NavBar/>
+        <h1>Browse Inventory</h1>
+        <ItemsContainer products={products} mode="public"/>
+    </div>
 }
